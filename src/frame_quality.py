@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import cv2
+import numpy as np
 from PIL import Image
 
 from extract_frames import FrameSample
@@ -45,9 +46,13 @@ def laplacian_score_bgr(frame_bgr) -> float:
 
 
 def laplacian_score_path(path: Path) -> float:
-    img = cv2.imread(str(path))
+    data = np.frombuffer(path.read_bytes(), dtype=np.uint8)
+    try:
+        img = cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+    except cv2.error as exc:
+        raise ValueError(f"无法解码帧图片: {path}") from exc
     if img is None:
-        return 0.0
+        raise ValueError(f"无法解码帧图片: {path}")
     return laplacian_score_bgr(img)
 
 
